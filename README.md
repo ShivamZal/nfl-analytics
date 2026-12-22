@@ -105,8 +105,14 @@ make smoke    # executes all 7 dashboard pages x 19 scenarios against your wareh
 * **Small VM (persistent history):** `docker compose up -d --build` runs the scheduler and dashboard containers on a
   shared volume, so snapshots and prediction history persist. Put the dashboard behind HTTPS/auth
   (e.g. Caddy + basic auth or Cloudflare Tunnel) and pass `ODDS_API_KEY` via `.env`/secrets, never the image.
-* **Streamlit Community Cloud (demo only):** works for read-only viewing, but its filesystem is ephemeral, so
-  timestamped odds/prediction history will not persist and builds must run at startup. Use the VM option for real use.
+* **Streamlit Community Cloud (free, read-only):** the `refresh-live-data` GitHub Action rebuilds the warehouse
+  daily and force-pushes `main` + `deploy/nfl.sqlite.gz` to the `live` branch (one commit, so history stays small).
+  Deploy the app from branch `live`, main file `dashboard/app.py`; on start it unpacks the snapshot
+  (`dashboard/lib/bootstrap.py`) and Streamlit redeploys after every publish. Run the action by hand from the
+  Actions tab to refresh sooner. Pregame forecasts carry over because each run starts from the last snapshot.
+  No Streamlit secrets are needed: the dashboard never calls external APIs (odds would have to be fetched by the
+  workflow, with `ODDS_API_KEY` stored as a GitHub Actions secret).
+  To publish a snapshot from your own machine instead: `make build && PYTHONPATH=src:. python scripts/export_snapshot.py`.
 
 ## Configuration
 
