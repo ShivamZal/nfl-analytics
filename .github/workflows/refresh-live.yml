@@ -1,0 +1,52 @@
+name: refresh-live-data
+# Rebuilds the warehouse from nflverse once a day and publishes it, with the code from main,
+# to the `live` branch. Point Streamlit Community Cloud at `live` and it redeploys on each publish.
+on:
+  schedule:
+    - cron: "0 11 * * *"   # daily, 11:00 UTC (6-7 AM Eastern)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-live
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONPATH: "src:."
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore raw nflverse snapshots
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: nfl-raw-${{ github.run_id }}
+          restore-keys: nfl-raw-
+      - name: Start from the last published warehouse (keeps stored pregame forecasts)
+        run: |
+          if git fetch --depth 1 origin live 2>/dev/null; then
+            mkdir -p data/warehouse
+            git show origin/live:deploy/nfl.sqlite.gz | gunzip -c > data/warehouse/nfl.sqlite || rm -f data/warehouse/nfl.sqlite
+          fi
+      - run: python -m nfl_analytics.pipelines.build
+      - run: python scripts/export_snapshot.py
+      - name: Publish main + snapshot to the live branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan live-publish
+          git add -f deploy/nfl.sqlite.gz
+          git commit -q -m "Live data snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f origin HEAD:live

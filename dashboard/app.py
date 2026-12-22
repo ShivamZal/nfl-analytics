@@ -16,7 +16,11 @@ import streamlit as st  # noqa: E402
 
 st.set_page_config(page_title="NFL Analytics", page_icon="🏈", layout="wide")
 
+from dashboard.lib import data as D  # noqa: E402
 from dashboard.lib import ui  # noqa: E402
+from dashboard.lib.bootstrap import ensure_warehouse  # noqa: E402
+
+ensure_warehouse(D.db_path())  # hosted deploys: unpack deploy/nfl.sqlite.gz if there is no local build
 
 pages = [
     st.Page("views/weekly.py", title="Weekly overview", icon=":material/calendar_month:", default=True),
