@@ -1,0 +1,18 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+data/*
+!data/.gitkeep
+.streamlit/secrets.toml
+.DS_Store
+
+# local-only files
+*.zip
+*.tar.gz
+Claude outputs/
+data_extended/
+publish_to_github.sh
+.tools/

@@ -1,0 +1,10 @@
+# Core pipeline + modeling
+pandas>=2.2
+numpy>=1.26
+scipy>=1.11
+scikit-learn>=1.4
+requests>=2.31
+python-dotenv>=1.0
+# Dashboard
+streamlit>=1.40
+plotly>=5.22

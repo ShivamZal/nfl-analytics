@@ -1,0 +1,17 @@
+# Two containers share one volume: the scheduler writes snapshots + warehouse, the dashboard reads.
+services:
+  scheduler:
+    build: .
+    command: python -m nfl_analytics.pipelines.scheduler
+    env_file: .env
+    volumes: ["nfl-data:/app/data"]
+    restart: unless-stopped
+  dashboard:
+    build: .
+    env_file: .env
+    ports: ["8501:8501"]
+    volumes: ["nfl-data:/app/data"]
+    depends_on: [scheduler]
+    restart: unless-stopped
+volumes:
+  nfl-data:
